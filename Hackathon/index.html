@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NETRA – AI Fake Government Scheme Detector</title>
+  <meta name="description" content="NETRA uses AI to instantly detect fake and fraudulent government scheme announcements. Paste a message, link, or upload a screenshot to verify authenticity." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Header / Nav -->
+  <header class="header" id="main-header">
+    <nav class="nav-container">
+      <a class="logo" href="#" onclick="navigate('home')">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 6v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V6l-8-4z" fill="#16a34a" stroke="#16a34a" stroke-width="0.5"/>
+            <path d="M10 12l2 2 4-4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="logo-text">NETRA</span>
+      </a>
+      <div class="nav-links" id="nav-links">
+        <a href="#" class="nav-link active" id="nav-home" onclick="navigate('home')">Home</a>
+        <a href="#" class="nav-link" id="nav-directory" onclick="navigate('directory')">Directory</a>
+        <a href="#" class="nav-link" id="nav-safety" onclick="navigate('safety')">Safety Hub</a>
+        <a href="#" class="nav-link" id="nav-report" onclick="navigate('report')">Report</a>
+        <a href="#" class="nav-link" id="nav-faq" onclick="navigate('faq')">FAQ</a>
+      </div>
+      <div class="header-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Search safety tips..." oninput="handleGlobalSearch(event)">
+      </div>
+      <div class="nav-actions">
+        <button class="btn-signin" id="signin-btn">Sign In</button>
+        <div class="avatar" title="Profile"></div>
+        <button class="hamburger" id="hamburger-btn" onclick="toggleMobileMenu()">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Page Container -->
+  <main id="app"></main>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="modal-title">Sign In</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB1P1pCwKaDx0qxane4gnZDMN1dBnl38DU",
+      authDomain: "netra-badd3.firebaseapp.com",
+      projectId: "netra-badd3",
+      storageBucket: "netra-badd3.firebasestorage.app",
+      messagingSenderId: "12892006184",
+      appId: "1:12892006184:web:2ea8a422563be9e2bd521d",
+      measurementId: "G-8PFS653R1Y"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const auth = getAuth(app);
+
+    // Expose to window for app.js
+    window.fbAuth = auth;
+    window.fbMethods = {
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendEmailVerification,
+      signInWithPopup,
+      GoogleAuthProvider: new GoogleAuthProvider(),
+      onAuthStateChanged,
+      signOut,
+      sendPasswordResetEmail
+    };
+
+    // Global function to save scanned URLs to the local PostgreSQL backend
+    window.saveUrlToDatabase = async function(url, is_verified, category, risk_score, label) {
+      try {
+        const response = await fetch('http://localhost:3000/api/save-url', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            url,
+            is_verified,
+            category,
+            risk_score,
+            label
+          })
+        });
+
+        if (!response.ok) {
+          if (response.status === 409) {
+            console.log("URL already exists in SQL database:", url);
+          } else {
+            console.error("Backend error saving URL:", await response.text());
+          }
+          return;
+        }
+
+        const data = await response.json();
+        console.log("URL successfully saved to SQL database:", data.link);
+      } catch (e) {
+        console.error("Network error communicating with backend: ", e);
+      }
+    };
+  </script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+  <script type="text/javascript">
+    (function(){
+      emailjs.init("your_public_key"); // EMAILJS_PUBLIC_KEY
+    })();
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>
